@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from .align import aligned_tube_windows
 from .crop import crop_and_resize, expand_bbox, norm_bbox_to_pixel_square
 from .logistic_calibrator import (
     LogisticCalibrator,
@@ -229,6 +230,7 @@ def tube_crop_boxes(
     context_factor: float,
     max_frames: int,
     stabilize: bool = True,
+    align: bool = False,
 ) -> list[tuple[Frame, tuple[int, int, int, int]] | None]:
     """Per tube slot (up to ``max_frames``): the frame and its pixel crop box.
 
@@ -237,12 +239,27 @@ def tube_crop_boxes(
     The crop policy — ``expand_bbox → norm_bbox_to_pixel_square`` on the
     stabilized window or the per-frame box — lives here only, so every crop
     path (and any per-slot cache keyed on ``(frame_id, box)``) agrees with
-    the training crop.
+    the training crop. With ``align`` the stabilized window follows the camera
+    (``align.aligned_tube_windows``); it has no effect without ``stabilize``.
     """
     frame_by_idx = {i: f for i, f in enumerate(frames)}
     window = tube_stabilized_window(tube.entries) if stabilize else None
+    windows = None
+    if window is not None and align:
+        windows = aligned_tube_windows(
+            [
+                (
+                    None
+                    if e.detection is None
+                    else (e.detection.cx, e.detection.cy, e.detection.w, e.detection.h),
+                    e.is_gap,
+                )
+                for e in tube.entries
+            ],
+            [frame_by_idx[e.frame_idx].image_source() for e in tube.entries],
+        )
     out: list[tuple[Frame, tuple[int, int, int, int]] | None] = []
-    for entry in tube.entries[:max_frames]:
+    for slot, entry in enumerate(tube.entries[:max_frames]):
         det = entry.detection
         if det is None:
             # Shouldn't happen post-interpolation; leave zero-padded + mask=False.
@@ -251,7 +268,12 @@ def tube_crop_boxes(
         frame = frame_by_idx[entry.frame_idx]
         with Image.open(frame.image_source()) as im:
             img_w, img_h = im.size
-        box_src = window if stabilize else (det.cx, det.cy, det.w, det.h)
+        if windows is not None:
+            box_src = windows[slot]
+        elif window is not None:
+            box_src = window
+        else:
+            box_src = (det.cx, det.cy, det.w, det.h)
         cx, cy, w, h = expand_bbox(
             box_src[0], box_src[1], box_src[2], box_src[3], context_factor
         )
@@ -275,6 +297,7 @@ def crop_tube_patches(
     normalization_mean: list[float],
     normalization_std: list[float],
     stabilize: bool = True,
+    align: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Crop patches for a single tube, padded/truncated to ``max_frames``.
 
@@ -297,6 +320,7 @@ def crop_tube_patches(
         context_factor=context_factor,
         max_frames=max_frames,
         stabilize=stabilize,
+        align=align,
     )
     for slot, item in enumerate(slots):
         if item is None:

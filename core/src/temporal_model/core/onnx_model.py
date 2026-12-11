@@ -308,6 +308,7 @@ class OnnxTemporalModel(TubePipelineModel):
                     context_factor=mi["context_factor"],
                     max_frames=max_frames,
                     stabilize=mi.get("stabilize", True),
+                    align=mi.get("align", False),
                 )
                 for slot, item in enumerate(slots):
                     if item is None:

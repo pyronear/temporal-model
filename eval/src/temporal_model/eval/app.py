@@ -319,6 +319,8 @@ MODEL_CONFIG_HELP = {
     "the slider tunes).",
     "stabilize": "If true, each tube is cropped from one fixed window (stabilized) "
     "instead of tracking the per-frame bbox.",
+    "align": "If true, the stabilized window follows the camera: each frame's shift "
+    "against the tube's first frame is measured on the terrain around the tube.",
     "context factor": "How much the bbox is expanded before cropping the classifier "
     "patch (more context).",
     "max frames": "The input sequence is truncated to its first N frames before "
@@ -356,6 +358,7 @@ def render_model_config(source: str) -> None:  # pragma: no cover - Streamlit UI
         ("threshold", decision.get("threshold", "—")),
         ("logistic threshold", decision.get("logistic_threshold", "—")),
         ("stabilize", model_input.get("stabilize", "—")),
+        ("align", model_input.get("align", False)),
         ("context factor", model_input.get("context_factor", "—")),
         ("max frames", classifier.get("max_frames", "—")),
         (

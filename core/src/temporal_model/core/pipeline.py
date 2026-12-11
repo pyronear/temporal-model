@@ -169,6 +169,7 @@ class TubePipelineModel(TemporalModel):
                     normalization_mean=mi["normalization"]["mean"],
                     normalization_std=mi["normalization"]["std"],
                     stabilize=mi.get("stabilize", True),
+                    align=mi.get("align", False),
                 )
                 patches_per_tube.append(p)
                 masks_per_tube.append(m)
