@@ -59,8 +59,8 @@ stages:
       size: 3371
     - path: ../core/src/temporal_model/core/protocol.py
       hash: md5
-      md5: 2d44441b0b89790f11b845406ebd6026
-      size: 5560
+      md5: 844042a9f94dd492f5b56fe9130f86a1
+      size: 6262
     - path: ../core/src/temporal_model/core/sequences.py
       hash: md5
       md5: 52023f25efee8db079a744636b832969
@@ -112,8 +112,8 @@ stages:
       size: 3371
     - path: ../core/src/temporal_model/core/protocol.py
       hash: md5
-      md5: 2d44441b0b89790f11b845406ebd6026
-      size: 5560
+      md5: 844042a9f94dd492f5b56fe9130f86a1
+      size: 6262
     - path: ../core/src/temporal_model/core/sequences.py
       hash: md5
       md5: 52023f25efee8db079a744636b832969
@@ -156,8 +156,12 @@ stages:
     cmd: uv run python -m temporal_model.train.build_model_input --tubes-dir 
       data/03_primary/tubes/train --raw-dir data/01_raw/datasets/train 
       --output-dir data/05_model_input/train --context-factor 1.5 --patch-size 
-      224 --stabilize true
+      224 --stabilize true --align true
     deps:
+    - path: ../core/src/temporal_model/core/align.py
+      hash: md5
+      md5: 2fd46cecf800213378a596c5c6f17efb
+      size: 7071
     - path: ../core/src/temporal_model/core/crop.py
       hash: md5
       md5: ac007c4aa7fc43c331313a7d504df7d1
@@ -182,30 +186,35 @@ stages:
       nfiles: 3332
     - path: src/temporal_model/train/build_model_input.py
       hash: md5
-      md5: 08014908422b4240dc88f46e9232f180
-      size: 4140
+      md5: 6f414b80e6b853d4a841ab2c5e45e157
+      size: 4280
     - path: src/temporal_model/train/crop_patches.py
       hash: md5
-      md5: 8ad324d6d5ee30bb18b2480e875c583c
-      size: 3017
+      md5: 381c858ef723edf0f6ac97ed78dd06b0
+      size: 3350
     params:
       params.yaml:
         model_input:
           context_factor: 1.5
           patch_size: 224
           stabilize: true
+          align: true
     outs:
     - path: data/05_model_input/train
       hash: md5
-      md5: 79d8ce049b634a0c35b64ba62b557758.dir
-      size: 1362638454
+      md5: b087d7e094ae1655954e38f3906da3e8.dir
+      size: 1361912523
       nfiles: 48212
   build_model_input@val:
     cmd: uv run python -m temporal_model.train.build_model_input --tubes-dir 
       data/03_primary/tubes/val --raw-dir data/01_raw/datasets/val --output-dir 
       data/05_model_input/val --context-factor 1.5 --patch-size 224 --stabilize 
-      true
+      true --align true
     deps:
+    - path: ../core/src/temporal_model/core/align.py
+      hash: md5
+      md5: 2fd46cecf800213378a596c5c6f17efb
+      size: 7071
     - path: ../core/src/temporal_model/core/crop.py
       hash: md5
       md5: ac007c4aa7fc43c331313a7d504df7d1
@@ -230,23 +239,24 @@ stages:
       nfiles: 359
     - path: src/temporal_model/train/build_model_input.py
       hash: md5
-      md5: 08014908422b4240dc88f46e9232f180
-      size: 4140
+      md5: 6f414b80e6b853d4a841ab2c5e45e157
+      size: 4280
     - path: src/temporal_model/train/crop_patches.py
       hash: md5
-      md5: 8ad324d6d5ee30bb18b2480e875c583c
-      size: 3017
+      md5: 381c858ef723edf0f6ac97ed78dd06b0
+      size: 3350
     params:
       params.yaml:
         model_input:
           context_factor: 1.5
           patch_size: 224
           stabilize: true
+          align: true
     outs:
     - path: data/05_model_input/val
       hash: md5
-      md5: 03ccad752378d90252ca952ddfe24673.dir
-      size: 141670378
+      md5: 77dc222865ada9952497d039e7a8bc1e.dir
+      size: 141599569
       nfiles: 5047
   train:
     cmd: uv run python -m temporal_model.train.train --train-dir 
@@ -260,13 +270,13 @@ stages:
       size: 7136
     - path: data/05_model_input/train
       hash: md5
-      md5: 79d8ce049b634a0c35b64ba62b557758.dir
-      size: 1362638454
+      md5: b087d7e094ae1655954e38f3906da3e8.dir
+      size: 1361912523
       nfiles: 48212
     - path: data/05_model_input/val
       hash: md5
-      md5: 03ccad752378d90252ca952ddfe24673.dir
-      size: 141670378
+      md5: 77dc222865ada9952497d039e7a8bc1e.dir
+      size: 141599569
       nfiles: 5047
     - path: src/temporal_model/train/augment.py
       hash: md5
@@ -343,29 +353,33 @@ stages:
     outs:
     - path: data/06_models/vit_dinov2_finetune/best_checkpoint.pt
       hash: md5
-      md5: 854166bb9d2677b6ed58e38f4e8826db
+      md5: 563abc4e1c7f2223c20f97b40cdfd628
       size: 143536747
     - path: data/06_models/vit_dinov2_finetune/csv_logs/
       hash: md5
-      md5: 20972b2e6eb96344e578747edd5eeae2.dir
-      size: 14733
+      md5: 6ec935c9da72a55662cba7b7aaecdb8b.dir
+      size: 14754
       nfiles: 2
     - path: data/06_models/vit_dinov2_finetune/plots/training_curves.png
       hash: md5
-      md5: ec0fb0de672a02060875dbd5aec3c0d2
-      size: 204910
+      md5: 9a4cf907c8231f72ae931cc8c0f25efd
+      size: 209103
   package:
     cmd: uv run python -m temporal_model.train.package --variant 
       vit_dinov2_finetune --output data/06_models/vit_dinov2_finetune/model.zip
     deps:
+    - path: ../core/src/temporal_model/core/align.py
+      hash: md5
+      md5: 2fd46cecf800213378a596c5c6f17efb
+      size: 7071
     - path: ../core/src/temporal_model/core/detector.yaml
       hash: md5
       md5: 1003f832152369f01acd4378a23d2b2a
       size: 533
     - path: ../core/src/temporal_model/core/inference.py
       hash: md5
-      md5: 43d29951d215587316c11dcce99504f4
-      size: 16944
+      md5: 1d802c3b6ebaf1f162f2a6b8480d1b33
+      size: 19461
     - path: ../core/src/temporal_model/core/logistic_calibrator.py
       hash: md5
       md5: 420afc7d79f5172dc7065eb6a42097c5
@@ -402,8 +416,8 @@ stages:
       nfiles: 10288
     - path: data/05_model_input/val
       hash: md5
-      md5: 03ccad752378d90252ca952ddfe24673.dir
-      size: 141670378
+      md5: 77dc222865ada9952497d039e7a8bc1e.dir
+      size: 141599569
       nfiles: 5047
     - path: 
         data/06_models/detectors/yolo11s_tenacious-tiger_v8.3.0/yolo_weights.pt
@@ -412,7 +426,7 @@ stages:
       size: 19225626
     - path: data/06_models/vit_dinov2_finetune/best_checkpoint.pt
       hash: md5
-      md5: 854166bb9d2677b6ed58e38f4e8826db
+      md5: 563abc4e1c7f2223c20f97b40cdfd628
       size: 143536747
     - path: src/temporal_model/train/calibration.py
       hash: md5
@@ -428,8 +442,8 @@ stages:
       size: 2511
     - path: src/temporal_model/train/package.py
       hash: md5
-      md5: 355f8769d140a73966d04ff355cd7ecb
-      size: 11636
+      md5: fa28c0736072f053a551490c850ee199
+      size: 11704
     - path: src/temporal_model/train/package_predict.py
       hash: md5
       md5: 72341b820819bc1a3509ab2832e82596
@@ -447,6 +461,7 @@ stages:
           context_factor: 1.5
           patch_size: 224
           stabilize: true
+          align: true
         package:
           target_recall: 0.95
           infer_min_tube_length: 2
@@ -488,5 +503,5 @@ stages:
     outs:
     - path: data/06_models/vit_dinov2_finetune/model.zip
       hash: md5
-      md5: b8982abbf306cb9d73d2ccf5de63d2b0
-      size: 162765153
+      md5: 96b96835846bac1d3f21b8534b7dbdf7
+      size: 162765168
