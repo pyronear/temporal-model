@@ -13,12 +13,12 @@ stages:
       size: 1608
     - path: ../core/src/temporal_model/core/details_schema.py
       hash: md5
-      md5: 7eb2169df5cc11e055ed7b758b443969
-      size: 1517
+      md5: 277d7e4da8e43f44044379212dfd5341
+      size: 1738
     - path: ../core/src/temporal_model/core/inference.py
       hash: md5
-      md5: 1d802c3b6ebaf1f162f2a6b8480d1b33
-      size: 19461
+      md5: 246e3a50ed0eeef6e6358a6cdb47dbb6
+      size: 20227
     - path: ../core/src/temporal_model/core/logistic_calibrator.py
       hash: md5
       md5: 420afc7d79f5172dc7065eb6a42097c5
@@ -62,8 +62,8 @@ stages:
       nfiles: 38668
     - path: data/06_models/vit_dinov2_finetune/model.zip
       hash: md5
-      md5: 96b96835846bac1d3f21b8534b7dbdf7
-      size: 162765168
+      md5: dc9adeba6daf29b740d91193ad0dded6
+      size: 162765166
     - path: src/temporal_model/eval/eval_plots.py
       hash: md5
       md5: f76a38b124a936129d9e0cc6910b9e33
@@ -91,17 +91,17 @@ stages:
     outs:
     - path: data/08_reporting/test/vit_dinov2_finetune/confusion_matrix.png
       hash: md5
-      md5: 9060b61bd477a9817102d3a4f23c1c16
-      size: 25506
+      md5: 0e5a2dd2e24371b3cdbb7ef2bc06f615
+      size: 25162
     - path: 
         data/08_reporting/test/vit_dinov2_finetune/confusion_matrix_normalized.png
       hash: md5
-      md5: ffe708b00a32f6d095caf95a0cabe41e
-      size: 24864
+      md5: 0da97e1fb1b00fd47f7a86c5787d63d8
+      size: 24885
     - path: data/08_reporting/test/vit_dinov2_finetune/details
       hash: md5
-      md5: 55ba8c8094eef2c9e181b00ca5dfd982.dir
-      size: 2451862
+      md5: 85c8c996e0d8b10d26df1d3968bc9f75.dir
+      size: 3562894
       nfiles: 1070
     - path: data/08_reporting/test/vit_dinov2_finetune/dropped.json
       hash: md5
@@ -109,32 +109,32 @@ stages:
       size: 2
     - path: data/08_reporting/test/vit_dinov2_finetune/metrics.json
       hash: md5
-      md5: 77068b13bf183498a4a6846eb11f9cb8
+      md5: 8742ef981dad8bcbc4ee79b356e08e04
       size: 493
     - path: data/08_reporting/test/vit_dinov2_finetune/model_config.json
       hash: md5
-      md5: e36e728dab38d25a8f0b03ce4fc25405
-      size: 2466
+      md5: 3e859cacb9e2e3c41af51442fdc182df
+      size: 2464
     - path: data/08_reporting/test/vit_dinov2_finetune/pr_curve.png
       hash: md5
-      md5: 90615eac2f0545cd42b7ec5f2bde362d
-      size: 22426
+      md5: 8ec7a78eb591c50a075c498a4014e084
+      size: 21569
     - path: data/08_reporting/test/vit_dinov2_finetune/predictions.json
       hash: md5
-      md5: 57ae8d49cfdb4fefa55ea0d05d10337b
-      size: 2530210
+      md5: 27409ed2450e25e82ce424f70cde6583
+      size: 3641254
     - path: data/08_reporting/test/vit_dinov2_finetune/results.json
       hash: md5
-      md5: 8b3ff6a6f44edb2963b6b89ca4dcf4ea
-      size: 390484
+      md5: d66ea8f15151da4ab7ed7eb2ace831ee
+      size: 390569
     - path: data/08_reporting/test/vit_dinov2_finetune/results.parquet
       hash: md5
-      md5: a39f73a8df6c48540ea81e1538b6aded
-      size: 33361
+      md5: d52b53d12019bfa87b5a69dd4c7cc40b
+      size: 33332
     - path: data/08_reporting/test/vit_dinov2_finetune/roc_curve.png
       hash: md5
-      md5: fade07439b512151e10198b4fa07ed0a
-      size: 31291
+      md5: 175d57d406ec96cf385af6307fe7def5
+      size: 31143
     - path: data/08_reporting/test/vit_dinov2_finetune/sequences
       hash: md5
       md5: b9fa4db402b96747363df90452df77bb.dir
