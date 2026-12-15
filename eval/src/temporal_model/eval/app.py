@@ -32,6 +32,7 @@ from temporal_model.eval.render import (
     row_background,
     triggering_tube_ids,
     tube_color,
+    tube_crop_window_at,
     tube_input_boxes,
     tube_timeline_df,
 )
@@ -265,8 +266,7 @@ def _drilldown(source: str, key: str, row: pd.Series) -> None:  # pragma: no cov
             trig_badge = ""
         chip = f"<b style='color:{color}'>● T{tube['tube_id']}</b>"
         tubes_col.markdown(f"{chip} · {stat}{trig_badge}", unsafe_allow_html=True)
-        window = tube.get("stabilized_window")
-        crop_box = tuple(window) if window else at_frame.get(i)
+        crop_box = tube_crop_window_at(tube, i, padded) or at_frame.get(i)
         if crop_box is not None:
             tubes_col.image(crop_around_bbox(frame_files[i], crop_box), width=220)
         else:

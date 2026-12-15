@@ -12,6 +12,7 @@ from temporal_model.eval.render import (
     row_background,
     triggering_tube_ids,
     tube_color,
+    tube_crop_window_at,
     tube_input_boxes,
     tube_timeline_df,
 )
@@ -71,6 +72,21 @@ def test_tube_input_boxes():
         ]
     }
     assert tube_input_boxes(tube, []) == [(0, (0.5, 0.5, 0.1, 0.1), 0.7)]
+
+
+def test_tube_crop_window_at_prefers_the_frame_window():
+    tube = {
+        "stabilized_window": [0.5, 0.5, 0.1, 0.1],
+        "entries": [
+            {"frame_idx": 0, "bbox": [0.5, 0.5, 0.1, 0.1]},
+            {"frame_idx": 2, "bbox": None, "crop_window": [0.52, 0.49, 0.1, 0.1]},
+        ],
+    }
+    # frame_idx 1 is a padded slot: input frame 1 is processed frame 2.
+    assert tube_crop_window_at(tube, 1, [1]) == (0.52, 0.49, 0.1, 0.1)
+    # No crop_window for this frame (older details): the stabilized window.
+    assert tube_crop_window_at(tube, 0, [1]) == (0.5, 0.5, 0.1, 0.1)
+    assert tube_crop_window_at({"entries": []}, 0, []) is None
 
 
 def test_lightning_polygon_has_six_points():
