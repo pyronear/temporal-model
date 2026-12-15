@@ -32,7 +32,7 @@ import yaml
 from PIL import Image
 
 from .crop import crop_and_resize
-from .inference import normalize_patch, tube_crop_boxes
+from .inference import normalize_patch, tube_crop_boxes, tube_crop_windows
 from .logistic_calibrator import LogisticCalibrator
 from .pipeline import (
     TubePipelineModel,
@@ -275,7 +275,12 @@ class OnnxTemporalModel(TubePipelineModel):
         *,
         timer: StageTimer | None,
         keep_patches: bool,
-    ) -> tuple[np.ndarray, list[np.ndarray], list[np.ndarray]]:
+    ) -> tuple[
+        np.ndarray,
+        list[np.ndarray],
+        list[np.ndarray],
+        list[list[tuple[float, float, float, float]] | None],
+    ]:
         """Crop, embed and score slot by slot, reusing cached embeddings.
 
         Falls back to the generic path (every patch materialised, every
@@ -300,8 +305,16 @@ class OnnxTemporalModel(TubePipelineModel):
         misses: list[tuple[int, int, CacheKey]] = []
         patches: list[np.ndarray] = []
         decoded: dict[str, np.ndarray] = {}  # one JPEG decode per frame per call
+        windows_per_tube: list[list[tuple[float, float, float, float]] | None] = []
         with stage_ctx(timer, "crop"):
             for i, tube in enumerate(kept):
+                windows = tube_crop_windows(
+                    tube,
+                    frames,
+                    stabilize=mi.get("stabilize", True),
+                    align=mi.get("align", False),
+                )
+                windows_per_tube.append(windows)
                 slots = tube_crop_boxes(
                     tube,
                     frames,
@@ -309,6 +322,7 @@ class OnnxTemporalModel(TubePipelineModel):
                     max_frames=max_frames,
                     stabilize=mi.get("stabilize", True),
                     align=mi.get("align", False),
+                    windows=windows,
                 )
                 for slot, item in enumerate(slots):
                     if item is None:
@@ -342,4 +356,4 @@ class OnnxTemporalModel(TubePipelineModel):
                     features[i, slot] = feat
                     self._remember(key, feat)
             logits = score_features(self._head, features, mask)
-        return logits, [], []
+        return logits, [], [], windows_per_tube

@@ -349,7 +349,15 @@ class TestDeviceSelection:
         assert out.details["decision"]["trigger_tube_id"] == tube["tube_id"]
         assert isinstance(tube["entries"], list)
         entry = tube["entries"][0]
-        assert set(entry.keys()) == {"frame_idx", "bbox", "is_gap", "confidence"}
+        assert set(entry.keys()) == {
+            "frame_idx",
+            "bbox",
+            "is_gap",
+            "confidence",
+            "crop_window",
+        }
+        # Without align every entry is cropped from the tube's stabilized window.
+        assert entry["crop_window"] == tube["stabilized_window"]
 
     @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA not available")
     def test_predict_on_cuda_runs_end_to_end(

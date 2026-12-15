@@ -31,6 +31,9 @@ class KeptTubeEntry(_Frozen):
     bbox: tuple[float, float, float, float] | None
     is_gap: bool
     confidence: float | None
+    # Normalized (cx, cy, w, h) window cropped from this frame; differs from the
+    # tube's stabilized_window when the window follows the camera (align).
+    crop_window: tuple[float, float, float, float] | None = None
 
 
 class KeptTube(_Frozen):

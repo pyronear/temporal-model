@@ -5,6 +5,9 @@ import pytest
 from PIL import Image
 
 from temporal_model.core.align import aligned_tube_windows
+from temporal_model.core.inference import tube_crop_boxes, tube_crop_windows
+from temporal_model.core.protocol import Frame
+from temporal_model.core.types import Detection, Tube, TubeEntry
 
 W, H = 1280, 720
 
@@ -94,3 +97,30 @@ def test_gap_entries_follow_the_camera_but_do_not_widen_the_window(tmp_path):
     windows = aligned_tube_windows(boxes, paths)
     assert windows[0][2:] == pytest.approx(boxes[0][0][2:])
     assert (windows[1][0] - windows[0][0]) * W == pytest.approx(8, abs=0.5)
+
+
+def test_precomputed_windows_give_the_same_crops(tmp_path):
+    # The pipeline computes each tube's windows once and reuses them for the crop
+    # and for the details; both must match a crop that recomputes them.
+    shifts = [(0, 0), (6, -4), (-5, 3)]
+    paths = _frames(tmp_path, shifts)
+    tube = Tube(
+        tube_id=0,
+        entries=[
+            TubeEntry(
+                frame_idx=i,
+                detection=Detection(0, *_box(900 + dx, 500 + dy), confidence=0.9),
+                is_gap=False,
+            )
+            for i, (dx, dy) in enumerate(shifts)
+        ],
+        start_frame=0,
+        end_frame=2,
+    )
+    frames = [Frame(frame_id=f"f{i}", image_path=p) for i, p in enumerate(paths)]
+    windows = tube_crop_windows(tube, frames, align=True)
+    assert windows is not None and windows[1] != windows[0]
+    kw = dict(context_factor=1.5, max_frames=5, align=True)
+    assert tube_crop_boxes(tube, frames, windows=windows, **kw) == tube_crop_boxes(
+        tube, frames, **kw
+    )
