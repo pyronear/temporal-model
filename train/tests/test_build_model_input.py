@@ -70,7 +70,9 @@ def test_process_one_threads_stabilize(tmp_path):
         context_factor=1.5,
         patch_size=224,
         stabilize=True,
+        align=True,
     )
     assert err is None and sid == seq_id and label == "smoke"
     meta = json.loads((out_dir / seq_id / "meta.json").read_text())
     assert meta["stabilize"] is True
+    assert meta["align"] is True
