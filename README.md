@@ -107,3 +107,7 @@ research repo's `bbox-tube-temporal` work:
 
 - `core/` — from [`lib/bbox-tube-temporal`](https://github.com/pyronear/vision-rd/tree/main/lib/bbox-tube-temporal)
 - `train/` and `eval/` — from [`experiments/temporal-models/bbox-tube-temporal`](https://github.com/pyronear/vision-rd/tree/main/experiments/temporal-models/bbox-tube-temporal)
+
+## License
+
+This project is released under the [GNU AGPL-3.0](LICENSE) because it depends on [Ultralytics](https://github.com/ultralytics/ultralytics) (AGPL-3.0) for the YOLO detector. We would prefer a permissive license and may relicense if this dependency is removed.
