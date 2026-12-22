@@ -29,6 +29,7 @@ from .inference import (
     make_decision_fn,
     pad_frames_symmetrically,
     pad_frames_uniform,
+    tube_crop_windows,
 )
 from .logistic_calibrator import (
     LogisticCalibrator,
@@ -146,10 +147,16 @@ class TubePipelineModel(TemporalModel):
         *,
         timer: StageTimer | None,
         keep_patches: bool,
-    ) -> tuple[np.ndarray, list[np.ndarray], list[np.ndarray]]:
+    ) -> tuple[
+        np.ndarray,
+        list[np.ndarray],
+        list[np.ndarray],
+        list[list[tuple[float, float, float, float]] | None],
+    ]:
         """The ``crop`` + ``classifier`` stages over every kept tube.
 
-        Returns ``(logits[N], patches_per_tube, masks_per_tube)``. The patch
+        Returns ``(logits[N], patches_per_tube, masks_per_tube, windows_per_tube)``,
+        ``windows_per_tube`` being each tube's ``tube_crop_windows``. The patch
         lists are only consumed by the trigger search; a backend may return
         them empty when ``keep_patches`` is False (e.g. to score from cached
         per-frame embeddings without materialising every crop).
@@ -158,8 +165,16 @@ class TubePipelineModel(TemporalModel):
         clf_cfg = self._cfg["classifier"]
         patches_per_tube: list[np.ndarray] = []
         masks_per_tube: list[np.ndarray] = []
+        windows_per_tube: list[list[tuple[float, float, float, float]] | None] = []
         with stage_ctx(timer, "crop"):
             for t in kept:
+                windows = tube_crop_windows(
+                    t,
+                    frames,
+                    stabilize=mi.get("stabilize", True),
+                    align=mi.get("align", False),
+                )
+                windows_per_tube.append(windows)
                 p, m = crop_tube_patches(
                     t,
                     frames,
@@ -169,6 +184,8 @@ class TubePipelineModel(TemporalModel):
                     normalization_mean=mi["normalization"]["mean"],
                     normalization_std=mi["normalization"]["std"],
                     stabilize=mi.get("stabilize", True),
+                    align=mi.get("align", False),
+                    windows=windows,
                 )
                 patches_per_tube.append(p)
                 masks_per_tube.append(m)
@@ -177,7 +194,7 @@ class TubePipelineModel(TemporalModel):
             logits = self._score(
                 np.stack(patches_per_tube, axis=0), np.stack(masks_per_tube, axis=0)
             )
-        return logits, patches_per_tube, masks_per_tube
+        return logits, patches_per_tube, masks_per_tube, windows_per_tube
 
     def _resolve_frame_detections(
         self,
@@ -335,8 +352,10 @@ class TubePipelineModel(TemporalModel):
                 ),
             )
 
-        logits, patches_per_tube, masks_per_tube = self._crop_and_score(
-            kept, truncated, timer=timer, keep_patches=compute_trigger
+        logits, patches_per_tube, masks_per_tube, windows_per_tube = (
+            self._crop_and_score(
+                kept, truncated, timer=timer, keep_patches=compute_trigger
+            )
         )
 
         with stage_ctx(timer, "trigger_search"):
@@ -386,6 +405,7 @@ class TubePipelineModel(TemporalModel):
 
         kept_models: list[KeptTube] = []
         for tube_idx, tube in enumerate(kept):
+            windows = windows_per_tube[tube_idx]
             entries_models = [
                 KeptTubeEntry(
                     frame_idx=e.frame_idx,
@@ -398,8 +418,9 @@ class TubePipelineModel(TemporalModel):
                     confidence=(
                         e.detection.confidence if e.detection is not None else None
                     ),
+                    crop_window=None if windows is None else windows[j],
                 )
-                for e in tube.entries
+                for j, e in enumerate(tube.entries)
             ]
             first_crossing = per_tube_first_crossing.get(tube.tube_id, {}).get(
                 "crossing_frame"

@@ -1,14 +1,14 @@
-md5: c5e4b31089dd92783d474b4a8c4c19ee
+md5: 893c1533010d4c6ecd8691220a76cb27
 frozen: true
 deps:
 - path: data/processed/sequential_test/test
   repo:
     url: https://github.com/pyronear/pyro-dataset
-    rev: v4.7.0
-    rev_lock: f1feaf26a1f5eaf70418d755f8bf65b0d698e030
+    rev: v4.8.0
+    rev_lock: 1c6dc59bd40630408599a0093ab1d7be4d9c7e35
 outs:
-- md5: a11048a8ee5d1222f28aa3f9203275b5.dir
-  size: 2137864301
-  nfiles: 38668
+- md5: 07614548825a43dfcf7db5a28fe0bbad.dir
+  size: 2236524549
+  nfiles: 40140
   hash: md5
   path: sequential_test

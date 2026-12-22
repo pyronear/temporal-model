@@ -3,6 +3,7 @@ import {
   frameBboxesByInputIndex,
   processedToInputIndex,
   triggeringTubeIds,
+  tubeCropWindowAt,
   tubeInputBoxes,
 } from "@/lib/details";
 import type { BboxTubeDetails, KeptTube } from "@/lib/types";
@@ -92,5 +93,32 @@ describe("tubeInputBoxes", () => {
     expect(tubeInputBoxes(tube, [])).toEqual([
       { inputIdx: 0, bbox: [0.5, 0.5, 0.1, 0.1], confidence: 0.7 },
     ]);
+  });
+});
+
+describe("tubeCropWindowAt", () => {
+  const tube = {
+    stabilized_window: [0.5, 0.5, 0.1, 0.1],
+    entries: [
+      {
+        frame_idx: 0,
+        bbox: [0.5, 0.5, 0.1, 0.1],
+        confidence: 0.7,
+        is_gap: false,
+      },
+      {
+        frame_idx: 2,
+        bbox: null,
+        confidence: null,
+        is_gap: true,
+        crop_window: [0.52, 0.49, 0.1, 0.1],
+      },
+    ],
+  } as unknown as KeptTube;
+  it("prefers the frame's crop window (padded slot 1 shifts frame 2 to input 1)", () => {
+    expect(tubeCropWindowAt(tube, 1, [1])).toEqual([0.52, 0.49, 0.1, 0.1]);
+  });
+  it("falls back to the stabilized window", () => {
+    expect(tubeCropWindowAt(tube, 0, [1])).toEqual([0.5, 0.5, 0.1, 0.1]);
   });
 });

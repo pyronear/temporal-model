@@ -1,14 +1,14 @@
-md5: 37e94cdcb246d441f418e3558edac49f
+md5: a22c1b7803a0b28918254cde9b8b2788
 frozen: true
 deps:
 - path: data/processed/sequential_train_val/val
   repo:
     url: https://github.com/pyronear/pyro-dataset
-    rev: v4.7.0
-    rev_lock: f1feaf26a1f5eaf70418d755f8bf65b0d698e030
+    rev: v4.8.0
+    rev_lock: 1c6dc59bd40630408599a0093ab1d7be4d9c7e35
 outs:
-- md5: 5706bcccc68ed331e5ef1aaf4fc236eb.dir
-  size: 896990948
-  nfiles: 14762
+- md5: f06bcdd4acc0913465a59295fee1fc48.dir
+  size: 986890450
+  nfiles: 16194
   hash: md5
   path: val

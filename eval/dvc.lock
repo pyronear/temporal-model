@@ -13,12 +13,12 @@ stages:
       size: 1608
     - path: ../core/src/temporal_model/core/details_schema.py
       hash: md5
-      md5: 7eb2169df5cc11e055ed7b758b443969
-      size: 1517
+      md5: 277d7e4da8e43f44044379212dfd5341
+      size: 1738
     - path: ../core/src/temporal_model/core/inference.py
       hash: md5
-      md5: 43d29951d215587316c11dcce99504f4
-      size: 16944
+      md5: 246e3a50ed0eeef6e6358a6cdb47dbb6
+      size: 20227
     - path: ../core/src/temporal_model/core/logistic_calibrator.py
       hash: md5
       md5: 420afc7d79f5172dc7065eb6a42097c5
@@ -33,8 +33,8 @@ stages:
       size: 11302
     - path: ../core/src/temporal_model/core/protocol.py
       hash: md5
-      md5: 2d44441b0b89790f11b845406ebd6026
-      size: 5560
+      md5: 844042a9f94dd492f5b56fe9130f86a1
+      size: 6262
     - path: ../core/src/temporal_model/core/sequences.py
       hash: md5
       md5: 52023f25efee8db079a744636b832969
@@ -57,13 +57,13 @@ stages:
       size: 1422
     - path: data/01_raw/sequential_test
       hash: md5
-      md5: a11048a8ee5d1222f28aa3f9203275b5.dir
-      size: 2137864301
-      nfiles: 38668
+      md5: 07614548825a43dfcf7db5a28fe0bbad.dir
+      size: 2236524549
+      nfiles: 40140
     - path: data/06_models/vit_dinov2_finetune/model.zip
       hash: md5
-      md5: b8982abbf306cb9d73d2ccf5de63d2b0
-      size: 162765153
+      md5: 0cc80117ef18431dc298286b5ac46034
+      size: 162765170
     - path: src/temporal_model/eval/eval_plots.py
       hash: md5
       md5: f76a38b124a936129d9e0cc6910b9e33
@@ -91,52 +91,52 @@ stages:
     outs:
     - path: data/08_reporting/test/vit_dinov2_finetune/confusion_matrix.png
       hash: md5
-      md5: b28d94ecc2c06b384a713f64d5b264d4
-      size: 25408
+      md5: bc2d0f565d44dcf4f8ce7864c8818802
+      size: 25850
     - path: 
         data/08_reporting/test/vit_dinov2_finetune/confusion_matrix_normalized.png
       hash: md5
-      md5: d6f99002059076b64c5ebdd1edc69037
-      size: 24648
+      md5: 66bf45188b7df2e6d0537f18a4c43756
+      size: 24482
     - path: data/08_reporting/test/vit_dinov2_finetune/details
       hash: md5
-      md5: 2bdba0ac0e827ba59957926bfcc6d4d3.dir
-      size: 2451862
-      nfiles: 1070
+      md5: b4847167b1aaabcd77580123d2b8fd3e.dir
+      size: 3960397
+      nfiles: 1115
     - path: data/08_reporting/test/vit_dinov2_finetune/dropped.json
       hash: md5
       md5: d751713988987e9331980363e24189ce
       size: 2
     - path: data/08_reporting/test/vit_dinov2_finetune/metrics.json
       hash: md5
-      md5: f8dd90c589567d38852889469d543a5a
+      md5: 6d470c21dc73d074399daac661a0209b
       size: 496
     - path: data/08_reporting/test/vit_dinov2_finetune/model_config.json
       hash: md5
-      md5: 43ef8fd141c9496272b932b5daed697b
-      size: 2446
+      md5: 944be77b5a35ec43b264fc5997528570
+      size: 2468
     - path: data/08_reporting/test/vit_dinov2_finetune/pr_curve.png
       hash: md5
-      md5: af5b33efc80132e86dd6eaa8c8832bed
-      size: 22349
+      md5: dbe19846fcfdf051984aaf8ad657ee2e
+      size: 22505
     - path: data/08_reporting/test/vit_dinov2_finetune/predictions.json
       hash: md5
-      md5: 170b1c1499b30a05c35583034aec11d5
-      size: 2530204
+      md5: 5986dce42faa06a620a896349f14613e
+      size: 4043378
     - path: data/08_reporting/test/vit_dinov2_finetune/results.json
       hash: md5
-      md5: af101adc64622e0743d91d536c347dff
-      size: 390457
+      md5: 13560a0d0d5dc302a4e0378149c89f06
+      size: 407710
     - path: data/08_reporting/test/vit_dinov2_finetune/results.parquet
       hash: md5
-      md5: 048dd829056a2be3d410e3300aa2b5c9
-      size: 33368
+      md5: 7532822323390cf3fe08f2e73aac4ddf
+      size: 35123
     - path: data/08_reporting/test/vit_dinov2_finetune/roc_curve.png
       hash: md5
-      md5: 1bfaed776f7d1691a23e5eca061db785
-      size: 31222
+      md5: ba2f2be770bcfe70bbde75fae25efd46
+      size: 31343
     - path: data/08_reporting/test/vit_dinov2_finetune/sequences
       hash: md5
-      md5: b9fa4db402b96747363df90452df77bb.dir
-      size: 3121328
-      nfiles: 1070
+      md5: ff4f979944b9554221255f33a4cf0ad5.dir
+      size: 3250622
+      nfiles: 1115
