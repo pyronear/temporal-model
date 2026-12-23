@@ -17,6 +17,8 @@ cat > "$WORK/cur/metrics.json" <<'JSON'
 {"num_sequences": 4, "tp": 2, "fp": 0, "fn": 0, "tn": 2,
  "recall": 1.0, "fpr": 0.0, "recall_ci95": [0.342, 1.0], "fpr_ci95": [0.0, 0.658],
  "detected_within_frames": {"2": 0.5, "3": 1.0, "5": 1.0},
+ "localized_recall": 0.5, "localized_recall_ci95": [0.095, 0.905],
+ "off_target_alerts": ["s2"],
  "fpr_at_recall_95": 0.0, "roc_auc": 1.0, "median_ttd_frames": 1}
 JSON
 cat > "$WORK/base/metrics.json" <<'JSON'
@@ -47,6 +49,9 @@ expect() {
   echo "$BODY" | grep -qF "$1" || { echo "FAIL: $2"; echo "$BODY"; exit 1; }
 }
 expect "| Recall | 0.5000 [0.095, 0.905] | 1.0000 [0.342, 1.000] | +0.5000 |" "recall row with CIs"
+# The baseline may predate the localized metrics.
+expect "| Recall on annotated smoke | n/a | 0.5000 [0.095, 0.905] | n/a |" "localized recall row"
+expect "\`s2\`" "off-target alert listed"
 expect "| False alerts (FP) | 1 | 0 | -1 |" "FP count row"
 expect "| Detected within 3 frames | 0.5000 | 1.0000 | +0.5000 |" "detection-within row"
 expect "| smoke (caught / missed) | 1 | 0 | 1.000 |" "paired smoke row"

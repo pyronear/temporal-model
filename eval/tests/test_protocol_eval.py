@@ -10,6 +10,7 @@ from temporal_model.eval.protocol_eval import (
     compute_metrics,
     detected_within_frames,
     fpr_at_recall,
+    read_gt_boxes,
     wilson_ci95,
 )
 
@@ -318,3 +319,69 @@ def test_compute_metrics_reports_the_new_fields():
     assert m["fpr_ci95"] == wilson_ci95(0, 1)
     assert m["fpr_at_recall_95"] == 0.0
     assert m["detected_within_frames"]["2"] == 1.0
+
+
+# ── localized metrics ────────────────────────────────────────────────────
+
+GT = (0.29, 0.49, 0.02, 0.02)
+ELSEWHERE = (0.15, 0.42, 0.03, 0.04)
+
+
+def _localized(name, tubes, *, trigger_tube_id, gt_boxes, label="smoke"):
+    """Record from ``(bbox, first_crossing_frame)`` tubes."""
+    kept = [
+        {
+            **_kept_tube(i, 1.0),
+            "first_crossing_frame": crossing,
+            "entries": [{"bbox": None}, {"bbox": list(bbox)}],
+        }
+        for i, (bbox, crossing) in enumerate(tubes)
+    ]
+    crossings = [c for _, c in tubes if c is not None]
+    return build_record(
+        sequence_dir=Path(name),
+        label=label,
+        frames=[],
+        output=TemporalModelOutput(
+            is_positive=bool(crossings),
+            trigger_frame_index=min(crossings, default=None),
+            details=_details(kept, trigger_tube_id=trigger_tube_id),
+        ),
+        gt_boxes=gt_boxes,
+    )
+
+
+def test_localized_metrics_only_count_alerts_on_the_annotated_smoke():
+    records = [
+        _localized("hit", [(GT, 1)], trigger_tube_id=0, gt_boxes=[GT]),
+        _localized("wrong", [(ELSEWHERE, 1)], trigger_tube_id=0, gt_boxes=[GT]),
+        # Alert raised elsewhere at 1, then on the smoke at 4.
+        _localized("late", [(ELSEWHERE, 1), (GT, 4)], trigger_tube_id=0, gt_boxes=[GT]),
+        # The tube is on the smoke but does not fire.
+        _localized("silent", [(GT, None)], trigger_tube_id=None, gt_boxes=[GT]),
+        _localized("unannotated", [(GT, 1)], trigger_tube_id=0, gt_boxes=[]),
+        _localized("fp", [(GT, 1)], trigger_tube_id=0, gt_boxes=[], label="fp"),
+    ]
+
+    m = compute_metrics("m", records)
+
+    assert m["recall"] == 0.8, "the sequence-level recall is unchanged"
+    assert m["num_annotated_smoke"] == 4
+    assert m["localized_recall"] == 0.5
+    assert m["localized_detected_within_frames"] == {"2": 0.25, "3": 0.25, "5": 0.5}
+    assert m["off_target_alerts"] == ["late", "wrong"]
+
+
+def test_localized_metrics_are_none_without_annotations():
+    m = compute_metrics("m", [_rec("smoke", True, score=1.0, ttd=0)])
+    assert m["num_annotated_smoke"] == 0
+    assert m["localized_recall"] is None
+    assert m["off_target_alerts"] == []
+
+
+def test_read_gt_boxes_skips_empty_files_and_ignores_the_confidence(tmp_path):
+    assert read_gt_boxes(tmp_path) == []
+    (tmp_path / "labels").mkdir()
+    (tmp_path / "labels" / "a.txt").write_text("")
+    (tmp_path / "labels" / "b.txt").write_text("0.0 0.29 0.49 0.02 0.02 0.21\n")
+    assert read_gt_boxes(tmp_path) == [GT]

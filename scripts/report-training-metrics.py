@@ -23,6 +23,7 @@ from pathlib import Path
 # (label, metrics.json key, is_ratio, ci key) — ratios get 4 decimals.
 ROWS = [
     ("Recall", "recall", True, "recall_ci95"),
+    ("Recall on annotated smoke", "localized_recall", True, "localized_recall_ci95"),
     ("FPR", "fpr", True, "fpr_ci95"),
     ("Missed smoke (FN)", "fn", False, None),
     ("False alerts (FP)", "fp", False, None),
@@ -137,6 +138,23 @@ def paired_section(pairs: dict[str, tuple]) -> str:
     return "\n".join(lines)
 
 
+def off_target_section(cur: dict) -> str | None:
+    """Sequences where the new model alerted away from the annotated smoke."""
+    ids = cur.get("off_target_alerts")
+    if not ids:
+        return None
+    return "\n".join(
+        [
+            "## Alerts away from the annotated smoke (current)",
+            "",
+            "Counted as detected in Recall. To review: wrong alert, or smoke "
+            "missing from the annotation.",
+            "",
+            *(f"- `{sid}`" for sid in ids),
+        ]
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--current-dir", type=Path, required=True)
@@ -163,9 +181,10 @@ def main() -> int:
     sections = [
         test_section(cur_metrics, base_metrics),
         paired_section(paired(cur_preds, base_preds)),
+        off_target_section(cur_metrics),
         footer,
     ]
-    print("\n\n".join(sections))
+    print("\n\n".join(s for s in sections if s))
     return 0
 
 

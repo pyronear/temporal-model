@@ -100,7 +100,13 @@ or `dvc pull` it from eval's remote. The stage writes `metrics.json`,
 - recall and FPR with Wilson 95% intervals (`recall_ci95`, `fpr_ci95`);
 - `fpr_at_recall_95`, a threshold sweep on the sequence score, for ranking models;
 - `detected_within_frames`, the share of all smoke alerted within 2, 3 and 5
-  frames (2 is the earliest possible), with missed smoke counted as not detected.
+  frames (2 is the earliest possible), with missed smoke counted as not detected;
+- `localized_recall` and `localized_detected_within_frames`, the same but counting
+  only alerts whose tube overlaps an annotated box (`labels/*.txt`, any frame), over
+  the `num_annotated_smoke` sequences that have one. The metrics above judge the
+  sequence as a whole, so an alert on the wrong object counts as a detection;
+- `off_target_alerts`, the smoke sequences whose alert came from elsewhere. Review
+  them by hand: the annotation may be missing a second smoke.
 
 Precision, F1 and PR AUC are still computed, but depend on the test set's
 smoke/FP ratio, which is arbitrary.
