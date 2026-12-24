@@ -82,10 +82,18 @@ This is the stable interface; a future React/Next.js viewer consumes the same fi
 
 ## Pipeline
 
-`dvc.yaml` defines one `evaluate` stage on pyro-dataset's `sequential_test`, the
-one set models are compared on. It is DVC-imported at the same release as the train
-imports (`data/01_raw/sequential_test.dvc`, private remote), and the train workflow
-bumps it with them. It includes the former pyro-annotator testbed, now registered
+`dvc.yaml` runs the `evaluate` stage on two pyro-dataset sets, DVC-imported at the
+same release as the train imports and bumped with them by the train workflow:
+
+- `evaluate@test` on `sequential_test` (private remote), the one set models are
+  compared on;
+- `evaluate@val` on `sequential_val`, only there to look at failures: the decision
+  threshold is picked on val, so its metrics are optimistic.
+
+Outputs are DVC-cached and pushed by every training run. To browse a run's failures
+without a GPU, check out its `result_*` branch, then `uv run dvc pull` and `make app`.
+
+`sequential_test` includes the former pyro-annotator testbed, now registered
 in pyro-dataset, so there is no separate pyro-annotator source any more.
 
 The stage consumes a packaged model at `data/06_models/vit_dinov2_finetune/model.zip`.
@@ -94,7 +102,7 @@ It is wired in from the train `package` stage by a local `dvc import-url`
 or `dvc pull` it from eval's remote. The stage writes `metrics.json`,
 `predictions.json`, `dropped.json`, PR/ROC/confusion PNGs and the viewer artifacts
 (`results.{json,parquet}`, `details/`, `sequences/`) under
-`data/08_reporting/test/vit_dinov2_finetune/`.
+`data/08_reporting/<test|val>/vit_dinov2_finetune/`.
 
 `metrics.json` holds the confusion counts plus prevalence-free metrics:
 - recall and FPR with Wilson 95% intervals (`recall_ci95`, `fpr_ci95`);

@@ -1,6 +1,6 @@
 schema: '2.0'
 stages:
-  evaluate:
+  evaluate@test:
     cmd: uv run python -m temporal_model.eval.evaluate --model-zip 
       data/06_models/vit_dinov2_finetune/model.zip --sequences-dir 
       data/01_raw/sequential_test --output-dir 

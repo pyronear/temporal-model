@@ -38,10 +38,8 @@ release bump api/MODEL_VERSION → git tag (CI publishes model.zip to HF)
 
 ## 0. Snapshot the current model's metrics (before touching anything)
 
-The eval reporting tree is overwritten in place, and **every** reporting
-output is `cache: false` (metrics, results, `details/`, `sequences/` — none of
-it is recoverable from the DVC remote). Snapshot the whole tree, to a location
-that survives a reboot: it is the "old" column of your comparison table, and
+The eval reporting tree is overwritten in place. Snapshot the whole tree, to a
+location that survives a reboot: it is the "old" column of your comparison table, and
 the per-sequence artifacts are what let you ask later *which* sequences
 flipped, not just how the totals moved:
 
@@ -50,9 +48,9 @@ cd eval
 cp -r data/08_reporting ~/baselines/temporal-model-08_reporting-$(date +%F)
 ```
 
-If a source's reporting tree is missing locally (it happens — `cache: false`
-outputs never round-trip through the remote), regenerate it with the **old**
-model before updating anything:
+If the tree is missing locally, get it with `uv run dvc pull` (runs up to v4.8.0
+did not push it). Otherwise regenerate it with the **old** model before updating
+anything:
 
 ```bash
 uv run dvc repro evaluate
@@ -177,10 +175,10 @@ sequence-level protocol eval (next step) is.
          ../train/data/06_models/vit_dinov2_finetune/model.zip
   ```
 
-Bump the test import to the same release, then re-score:
+Bump the test and val imports to the same release, then re-score:
 
 ```bash
-uv run dvc update data/01_raw/sequential_test.dvc --rev vX.Y.Z
+uv run dvc update data/01_raw/sequential_test.dvc data/01_raw/sequential_val.dvc --rev vX.Y.Z
 uv run dvc repro
 ```
 
@@ -214,6 +212,7 @@ Commit (pointers and locks only — blobs never enter git):
 - `train/data/01_raw/datasets_full/{train,val}.dvc` (now `rev: v4.1.0`)
 - `train/dvc.lock`
 - `eval/data/06_models/vit_dinov2_finetune/model.zip.dvc`
+- `eval/data/01_raw/sequential_{test,val}.dvc`
 - `eval/dvc.lock`
 
 Open the PR in the self-documenting style: every section is the real output of
