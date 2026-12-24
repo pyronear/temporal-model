@@ -27,6 +27,9 @@ model_input:
   context_factor: 1.5
   patch_size: 224
   stabilize: true
+  # Stabilized window follows the camera (core/align.py): PTZ poses land a few
+  # px off between visits, which reads as motion inside a fixed window.
+  align: true
 
 package:
   target_recall: 0.95
