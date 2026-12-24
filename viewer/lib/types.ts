@@ -39,6 +39,9 @@ export interface KeptTubeEntry {
   bbox: [number, number, number, number] | null;
   is_gap: boolean;
   confidence: number | null;
+  // Window cropped from this frame; follows the camera when the model aligns.
+  // Absent in details written before it existed.
+  crop_window?: [number, number, number, number] | null;
 }
 
 export interface KeptTube {

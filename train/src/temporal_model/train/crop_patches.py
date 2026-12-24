@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from temporal_model.core.align import aligned_tube_windows
 from temporal_model.core.crop import (
     crop_and_resize,
     expand_bbox,
@@ -36,6 +37,7 @@ def process_tube(
     context_factor: float,
     patch_size: int,
     stabilize: bool = True,
+    align: bool = False,
 ) -> None:
     record = json.loads(tube_path.read_text())
     sequence_id = record["sequence_id"]
@@ -49,15 +51,20 @@ def process_tube(
     seq_out.mkdir(parents=True, exist_ok=True)
 
     entries = record["tube"]["entries"]
-    window = None
-    if stabilize:
-        window = tube_window([(tuple(e["bbox"]), e["is_gap"]) for e in entries])
+    boxes = [(tuple(e["bbox"]), e["is_gap"]) for e in entries]
+    windows = None
+    if stabilize and align:
+        windows = aligned_tube_windows(
+            boxes, [images_dir / f"{e['frame_id']}.jpg" for e in entries]
+        )
+    elif stabilize:
+        windows = [tube_window(boxes)] * len(entries)
 
     frame_meta: list[dict] = []
-    for entry in entries:
+    for slot, entry in enumerate(entries):
         frame_id = entry["frame_id"]
         frame_idx = entry["frame_idx"]
-        bbox = window if stabilize else entry["bbox"]
+        bbox = windows[slot] if windows is not None else entry["bbox"]
         is_gap = entry["is_gap"]
 
         img_path = images_dir / f"{frame_id}.jpg"
@@ -91,6 +98,7 @@ def process_tube(
         "context_factor": context_factor,
         "patch_size": patch_size,
         "stabilize": stabilize,
+        "align": align,
         "frames": frame_meta,
     }
     (seq_out / "meta.json").write_text(json.dumps(meta, indent=2))
