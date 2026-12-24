@@ -38,6 +38,7 @@ from temporal_model.eval.protocol_eval import (
     SequenceRecord,
     build_record,
     compute_metrics,
+    read_gt_boxes,
 )
 from temporal_model.eval.store import build_frames, iter_sequence_dirs, read_meta
 from temporal_model.eval.view_store import SequenceView, write_sequence_view
@@ -100,6 +101,8 @@ def _record_to_json(rec: SequenceRecord) -> dict:
         ),
         "kept_tubes": kept,
         "ttd_frames": rec.ttd_frames,
+        "localized_ttd_frames": rec.localized_ttd_frames,
+        "off_target_alert": rec.off_target_alert,
     }
 
 
@@ -154,6 +157,8 @@ def main() -> None:
                     label=label,
                     frames=frames,
                     output=output,
+                    # <seq>/images/<frame>.jpg next to <seq>/labels/
+                    gt_boxes=read_gt_boxes(frame_paths[0].parents[1]),
                 )
             )
         decision = decision_from_output(output.is_positive)
