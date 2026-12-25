@@ -13,6 +13,7 @@ import {
   processedToInputIndex,
   triggerState,
   triggeringTubeIds,
+  tubeCropWindowAt,
   tubeInputBoxes,
 } from "@/lib/details";
 import type { BboxTubeDetails, ResultRow, SequenceView } from "@/lib/types";
@@ -229,6 +230,11 @@ export function DetailPanel({
             tubes={kept}
             framePath={frames[cur]}
             activeBoxByTube={activeBoxByTube(cur)}
+            cropWindowByTube={
+              new Map(
+                kept.map((t) => [t.tube_id, tubeCropWindowAt(t, cur, padded)]),
+              )
+            }
             triggerByTube={triggerByTube}
             colorByTube={colorByTube}
           />

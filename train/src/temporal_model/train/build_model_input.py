@@ -30,6 +30,7 @@ def _process_one(
     context_factor: float,
     patch_size: int,
     stabilize: bool,
+    align: bool = False,
 ) -> tuple[str | None, str, str | None]:
     """Worker: returns (sequence_id, label, error_or_none)."""
     try:
@@ -43,6 +44,7 @@ def _process_one(
             context_factor=context_factor,
             patch_size=patch_size,
             stabilize=stabilize,
+            align=align,
         )
         return sequence_id, label, None
     except Exception as exc:
@@ -59,6 +61,7 @@ def main() -> None:
     parser.add_argument("--context-factor", type=float, required=True)
     parser.add_argument("--patch-size", type=int, required=True)
     parser.add_argument("--stabilize", default="true")
+    parser.add_argument("--align", default="false")
     parser.add_argument(
         "--workers",
         type=int,
@@ -89,6 +92,7 @@ def main() -> None:
                 args.context_factor,
                 args.patch_size,
                 _to_bool(args.stabilize),
+                _to_bool(args.align),
             )
             for p in tube_paths
         ]
