@@ -1,12 +1,12 @@
-md5: 2eafeb16bcc546dd4da58387e0806658
+md5: a8502aa521162aaa370146147af3b425
 frozen: true
 deps:
-- md5: 96b96835846bac1d3f21b8534b7dbdf7
-  size: 162765168
+- md5: cf1f9036944a201c24a7a02cf00718da
+  size: 165146296
   hash: md5
   path: ../../../../train/data/06_models/vit_dinov2_finetune/model.zip
 outs:
-- md5: 96b96835846bac1d3f21b8534b7dbdf7
-  size: 162765168
+- md5: cf1f9036944a201c24a7a02cf00718da
+  size: 165146296
   hash: md5
   path: model.zip
