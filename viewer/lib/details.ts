@@ -53,6 +53,24 @@ export function tubeInputBoxes(tube: KeptTube, padded: number[]): TubeBox[] {
   return boxes;
 }
 
+// The window the model cropped from input frame `inputIdx`: the entry's
+// crop_window (per frame when the model aligns to camera motion), else the
+// tube's stabilized_window.
+export function tubeCropWindowAt(
+  tube: KeptTube,
+  inputIdx: number,
+  padded: number[],
+): [number, number, number, number] | null {
+  for (const e of tube.entries) {
+    if (
+      e.crop_window &&
+      processedToInputIndex(e.frame_idx, padded) === inputIdx
+    )
+      return e.crop_window;
+  }
+  return tube.stabilized_window;
+}
+
 export function triggeringTubeIds(
   details: BboxTubeDetails | null,
 ): Set<number> {
