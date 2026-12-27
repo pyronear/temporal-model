@@ -136,9 +136,20 @@ class TubePipelineModel(TemporalModel):
             "every frame"
         )
 
-    def _score(self, patches: np.ndarray, mask: np.ndarray) -> np.ndarray:
-        """Score tubes: ``patches[N,T,3,H,W] float32, mask[N,T] bool -> logits[N]``."""
+    def _score(
+        self, patches: np.ndarray, mask: np.ndarray, **extras: np.ndarray
+    ) -> np.ndarray:
+        """Score tubes: ``patches[N,T,3,H,W] float32, mask[N,T] bool -> logits[N]``.
+
+        ``extras`` are the per-tube classifier inputs from :meth:`_tube_extras`.
+        """
         raise NotImplementedError
+
+    def _tube_extras(
+        self, tubes: list[Tube], frames: list[Frame]
+    ) -> dict[str, np.ndarray]:
+        """Extra classifier inputs per tube, ``{name: [N, T, ...]}`` (default none)."""
+        return {}
 
     def _crop_and_score(
         self,
@@ -147,6 +158,7 @@ class TubePipelineModel(TemporalModel):
         *,
         timer: StageTimer | None,
         keep_patches: bool,
+        extras: dict[str, np.ndarray],
     ) -> tuple[
         np.ndarray,
         list[np.ndarray],
@@ -159,7 +171,8 @@ class TubePipelineModel(TemporalModel):
         ``windows_per_tube`` being each tube's ``tube_crop_windows``. The patch
         lists are only consumed by the trigger search; a backend may return
         them empty when ``keep_patches`` is False (e.g. to score from cached
-        per-frame embeddings without materialising every crop).
+        per-frame embeddings without materialising every crop). ``extras`` comes
+        from :meth:`_tube_extras`.
         """
         mi = self._cfg["model_input"]
         clf_cfg = self._cfg["classifier"]
@@ -192,7 +205,9 @@ class TubePipelineModel(TemporalModel):
 
         with stage_ctx(timer, "classifier"):
             logits = self._score(
-                np.stack(patches_per_tube, axis=0), np.stack(masks_per_tube, axis=0)
+                np.stack(patches_per_tube, axis=0),
+                np.stack(masks_per_tube, axis=0),
+                **extras,
             )
         return logits, patches_per_tube, masks_per_tube, windows_per_tube
 
@@ -352,9 +367,15 @@ class TubePipelineModel(TemporalModel):
                 ),
             )
 
+        with stage_ctx(timer, "classifier"):
+            extras = self._tube_extras(kept, truncated)
         logits, patches_per_tube, masks_per_tube, windows_per_tube = (
             self._crop_and_score(
-                kept, truncated, timer=timer, keep_patches=compute_trigger
+                kept,
+                truncated,
+                timer=timer,
+                keep_patches=compute_trigger,
+                extras=extras,
             )
         )
 
@@ -366,6 +387,10 @@ class TubePipelineModel(TemporalModel):
                         tubes=kept,
                         patches_per_tube=patches_per_tube,
                         masks_per_tube=masks_per_tube,
+                        extras_per_tube=[
+                            {k: v[i] for k, v in extras.items()}
+                            for i in range(len(kept))
+                        ],
                         full_logits=logits,
                         aggregation=aggregation,
                         threshold=float(dec["threshold"]),

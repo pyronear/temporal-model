@@ -275,6 +275,7 @@ class OnnxTemporalModel(TubePipelineModel):
         *,
         timer: StageTimer | None,
         keep_patches: bool,
+        extras: dict[str, np.ndarray],
     ) -> tuple[
         np.ndarray,
         list[np.ndarray],
@@ -289,7 +290,11 @@ class OnnxTemporalModel(TubePipelineModel):
         """
         if keep_patches or self._backbone is None:
             return super()._crop_and_score(
-                kept, frames, timer=timer, keep_patches=keep_patches
+                kept,
+                frames,
+                timer=timer,
+                keep_patches=keep_patches,
+                extras=extras,
             )
         mi = self._cfg["model_input"]
         max_frames = int(self._cfg["classifier"]["max_frames"])
