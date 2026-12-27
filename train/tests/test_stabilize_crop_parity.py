@@ -43,16 +43,13 @@ _BOXES = [
 ]
 
 
-def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
-    # Three identical horizontal-gradient frames: a different crop window yields a
-    # visibly different patch, so identical patches prove identical windows.
-    ramp = np.tile(np.linspace(0, 255, 128, dtype=np.uint8), (128, 1))
-    img = np.stack([ramp, ramp, ramp], axis=-1)
+def _assert_parity(tmp_path, imgs, boxes, align):
+    """Crop ``boxes`` from ``imgs`` offline and at inference; patches must match."""
     seq_id = "site_1_2023-09-01T00-00-00"
     images_dir = tmp_path / "raw" / "wildfire" / seq_id / "images"
     images_dir.mkdir(parents=True, exist_ok=True)
-    frame_ids = [f"{seq_id}_f{i}" for i in range(3)]
-    for fid in frame_ids:
+    frame_ids = [f"{seq_id}_f{i}" for i in range(len(imgs))]
+    for fid, img in zip(frame_ids, imgs, strict=True):
         Image.fromarray(img).save(images_dir / f"{fid}.jpg", format="JPEG", quality=95)
 
     # Offline path: write a tube record and run process_tube -> PNG patches.
@@ -61,10 +58,10 @@ def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
         "split": "train",
         "label": "smoke",
         "source": "gt",
-        "num_frames": 3,
+        "num_frames": len(boxes),
         "tube": {
             "start_frame": 0,
-            "end_frame": 2,
+            "end_frame": len(boxes) - 1,
             "entries": [
                 {
                     "frame_idx": i,
@@ -73,7 +70,7 @@ def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
                     "is_gap": is_gap,
                     "confidence": 0.0 if is_gap else 0.9,
                 }
-                for i, (box, is_gap) in enumerate(_BOXES)
+                for i, (box, is_gap) in enumerate(boxes)
             ],
         },
     }
@@ -88,6 +85,7 @@ def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
         context_factor=1.5,
         patch_size=224,
         stabilize=True,
+        align=align,
     )
 
     # Inference path: same tube as TubeEntry/Detection objects.
@@ -106,10 +104,10 @@ def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
                 ),
                 is_gap=is_gap,
             )
-            for i, (box, is_gap) in enumerate(_BOXES)
+            for i, (box, is_gap) in enumerate(boxes)
         ],
         start_frame=0,
-        end_frame=2,
+        end_frame=len(boxes) - 1,
     )
     frames = [
         Frame(frame_id=fid, image_path=images_dir / f"{fid}.jpg", timestamp=None)
@@ -124,14 +122,42 @@ def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
         normalization_mean=_MEAN,
         normalization_std=_STD,
         stabilize=True,
+        align=align,
     )
 
-    assert mask[:3].all()
+    n = len(boxes)
+    assert mask[:n].all()
     mean_t = torch.tensor(_MEAN).view(3, 1, 1)
     std_t = torch.tensor(_STD).view(3, 1, 1)
-    for slot in range(3):
+    for slot in range(n):
         png = out_dir / seq_id / f"frame_{slot:02d}.png"
         offline = (to_tensor(Image.open(png).convert("RGB")) - mean_t) / std_t
         assert torch.allclose(torch.from_numpy(patches[slot]), offline, atol=1e-6), (
             f"slot {slot} differs"
         )
+
+
+def test_stabilize_crop_parity_offline_vs_inference_gappy_tube(tmp_path):
+    # Three identical horizontal-gradient frames: a different crop window yields a
+    # visibly different patch, so identical patches prove identical windows.
+    ramp = np.tile(np.linspace(0, 255, 128, dtype=np.uint8), (128, 1))
+    img = np.stack([ramp, ramp, ramp], axis=-1)
+    _assert_parity(tmp_path, [img] * 3, _BOXES, align=False)
+
+
+def test_aligned_crop_parity_offline_vs_inference(tmp_path):
+    # Textured terrain seen by a camera that moves a few px between frames: the
+    # aligned windows differ per frame, so both paths must estimate the same shifts.
+    rng = np.random.default_rng(0)
+    small = (rng.random((60, 100)) * 255).astype(np.uint8)
+    terrain = np.asarray(Image.fromarray(small).resize((740, 440), Image.BICUBIC))
+    shifts = [(0, 0), (6, -4), (-5, 3), (9, 7)]
+    imgs = [
+        np.stack([terrain[20 - dy : 380 - dy, 20 - dx : 660 - dx]] * 3, axis=-1)
+        for dx, dy in shifts
+    ]
+    boxes = [
+        ((0.6 + dx / 640, 0.5 + dy / 360, 0.02, 0.03), i == 2)
+        for i, (dx, dy) in enumerate(shifts)
+    ]
+    _assert_parity(tmp_path, imgs, boxes, align=True)

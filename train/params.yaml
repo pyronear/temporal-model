@@ -27,6 +27,9 @@ model_input:
   context_factor: 1.5
   patch_size: 224
   stabilize: true
+  # Stabilized window follows the camera (core/align.py): PTZ poses land a few
+  # px off between visits, which reads as motion inside a fixed window.
+  align: true
 
 package:
   target_recall: 0.95
@@ -48,7 +51,7 @@ _train_defaults: &train_defaults
   weight_decay: 0.01
   max_epochs: 30
   early_stop_patience: 5
-  seed: 42
+  seed: 43
 
 _vit_defaults: &vit_defaults
   <<: *train_defaults
@@ -70,6 +73,9 @@ train_vit_dinov2_finetune:
   finetune: true
   finetune_last_n_blocks: 1
   backbone_lr: 0.00001
+  # YOLO neck embeddings (yolo11s channels: p5 512)
+  yolo_levels: [p5]
+  yolo_roi_dim: 512
 
 augment:
   enabled: true
