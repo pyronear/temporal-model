@@ -80,7 +80,12 @@ jobs:
 
       - name: Install train dependencies
         working-directory: train
-        run: uv sync
+        run: |
+          uv sync
+          # Link files to the DVC cache: a second copy of the data would
+          # fill the runner's 100 GB disk.
+          uv run dvc config --local cache.type hardlink
+          df -h .
 
       - name: Update dataset pointers
         if: env.DATASET_REV != ''
@@ -113,7 +118,12 @@ jobs:
 
       - name: Install eval dependencies
         working-directory: eval
-        run: uv sync
+        run: |
+          uv sync
+          # Link files to the DVC cache: a second copy of the data would
+          # fill the runner's 100 GB disk.
+          uv run dvc config --local cache.type hardlink
+          df -h .
 
       - name: Refresh eval inputs
         working-directory: eval
