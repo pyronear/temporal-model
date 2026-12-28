@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from .align import aligned_tube_windows
 from .crop import crop_and_resize, expand_bbox, norm_bbox_to_pixel_square
 from .logistic_calibrator import (
     LogisticCalibrator,
@@ -33,6 +34,7 @@ __all__ = [
     "pad_frames_uniform",
     "run_yolo_on_frames",
     "filter_and_interpolate_tubes",
+    "tube_crop_windows",
     "tube_crop_boxes",
     "normalize_patch",
     "crop_tube_patches",
@@ -222,6 +224,39 @@ def filter_and_interpolate_tubes(
     return survivors
 
 
+def tube_crop_windows(
+    tube: Tube,
+    frames: list[Frame],
+    *,
+    stabilize: bool = True,
+    align: bool = False,
+) -> list[tuple[float, float, float, float]] | None:
+    """Per tube entry: the normalized ``(cx, cy, w, h)`` window cropped from it.
+
+    ``None`` when the crop follows each detection instead (no ``stabilize``, or a
+    tube without any box). With ``align`` the stabilized window follows the camera
+    (``align.aligned_tube_windows``); it has no effect without ``stabilize``.
+    """
+    window = tube_stabilized_window(tube.entries) if stabilize else None
+    if window is None:
+        return None
+    if not align:
+        return [window] * len(tube.entries)
+    frame_by_idx = {i: f for i, f in enumerate(frames)}
+    return aligned_tube_windows(
+        [
+            (
+                None
+                if e.detection is None
+                else (e.detection.cx, e.detection.cy, e.detection.w, e.detection.h),
+                e.is_gap,
+            )
+            for e in tube.entries
+        ],
+        [frame_by_idx[e.frame_idx].image_source() for e in tube.entries],
+    )
+
+
 def tube_crop_boxes(
     tube: Tube,
     frames: list[Frame],
@@ -229,6 +264,8 @@ def tube_crop_boxes(
     context_factor: float,
     max_frames: int,
     stabilize: bool = True,
+    align: bool = False,
+    windows: list[tuple[float, float, float, float]] | None = None,
 ) -> list[tuple[Frame, tuple[int, int, int, int]] | None]:
     """Per tube slot (up to ``max_frames``): the frame and its pixel crop box.
 
@@ -237,12 +274,14 @@ def tube_crop_boxes(
     The crop policy — ``expand_bbox → norm_bbox_to_pixel_square`` on the
     stabilized window or the per-frame box — lives here only, so every crop
     path (and any per-slot cache keyed on ``(frame_id, box)``) agrees with
-    the training crop.
+    the training crop. ``windows`` (from ``tube_crop_windows``) skips
+    recomputing them when the caller already has them.
     """
     frame_by_idx = {i: f for i, f in enumerate(frames)}
-    window = tube_stabilized_window(tube.entries) if stabilize else None
+    if windows is None:
+        windows = tube_crop_windows(tube, frames, stabilize=stabilize, align=align)
     out: list[tuple[Frame, tuple[int, int, int, int]] | None] = []
-    for entry in tube.entries[:max_frames]:
+    for slot, entry in enumerate(tube.entries[:max_frames]):
         det = entry.detection
         if det is None:
             # Shouldn't happen post-interpolation; leave zero-padded + mask=False.
@@ -251,7 +290,10 @@ def tube_crop_boxes(
         frame = frame_by_idx[entry.frame_idx]
         with Image.open(frame.image_source()) as im:
             img_w, img_h = im.size
-        box_src = window if stabilize else (det.cx, det.cy, det.w, det.h)
+        if windows is not None:
+            box_src = windows[slot]
+        else:
+            box_src = (det.cx, det.cy, det.w, det.h)
         cx, cy, w, h = expand_bbox(
             box_src[0], box_src[1], box_src[2], box_src[3], context_factor
         )
@@ -275,6 +317,8 @@ def crop_tube_patches(
     normalization_mean: list[float],
     normalization_std: list[float],
     stabilize: bool = True,
+    align: bool = False,
+    windows: list[tuple[float, float, float, float]] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Crop patches for a single tube, padded/truncated to ``max_frames``.
 
@@ -297,6 +341,8 @@ def crop_tube_patches(
         context_factor=context_factor,
         max_frames=max_frames,
         stabilize=stabilize,
+        align=align,
+        windows=windows,
     )
     for slot, item in enumerate(slots):
         if item is None:
