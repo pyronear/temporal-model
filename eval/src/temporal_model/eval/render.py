@@ -147,6 +147,27 @@ def tube_input_boxes(
     return boxes
 
 
+def tube_crop_window_at(
+    tube: dict, input_idx: int, padded_frame_indices: list[int]
+) -> tuple | None:
+    """Window the model cropped from input frame ``input_idx``.
+
+    The entry's ``crop_window`` when the model reports one (it differs per frame
+    when the window follows the camera), else the tube's ``stabilized_window``.
+    ``None`` for a tube cropped around each detection (no stabilized window).
+    """
+    for entry in tube.get("entries", []):
+        window = entry.get("crop_window")
+        if (
+            window is not None
+            and processed_to_input_index(entry["frame_idx"], padded_frame_indices)
+            == input_idx
+        ):
+            return tuple(window)
+    window = tube.get("stabilized_window")
+    return tuple(window) if window else None
+
+
 def triggering_tube_ids(details: dict) -> set[int]:
     """Tube ids whose full-tube score crosses the decision threshold.
 
