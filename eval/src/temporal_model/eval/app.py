@@ -32,6 +32,7 @@ from temporal_model.eval.render import (
     row_background,
     triggering_tube_ids,
     tube_color,
+    tube_crop_window_at,
     tube_input_boxes,
     tube_timeline_df,
 )
@@ -265,8 +266,7 @@ def _drilldown(source: str, key: str, row: pd.Series) -> None:  # pragma: no cov
             trig_badge = ""
         chip = f"<b style='color:{color}'>● T{tube['tube_id']}</b>"
         tubes_col.markdown(f"{chip} · {stat}{trig_badge}", unsafe_allow_html=True)
-        window = tube.get("stabilized_window")
-        crop_box = tuple(window) if window else at_frame.get(i)
+        crop_box = tube_crop_window_at(tube, i, padded) or at_frame.get(i)
         if crop_box is not None:
             tubes_col.image(crop_around_bbox(frame_files[i], crop_box), width=220)
         else:
@@ -319,6 +319,8 @@ MODEL_CONFIG_HELP = {
     "the slider tunes).",
     "stabilize": "If true, each tube is cropped from one fixed window (stabilized) "
     "instead of tracking the per-frame bbox.",
+    "align": "If true, the stabilized window follows the camera: each frame's shift "
+    "against the tube's first frame is measured on the terrain around the tube.",
     "context factor": "How much the bbox is expanded before cropping the classifier "
     "patch (more context).",
     "max frames": "The input sequence is truncated to its first N frames before "
@@ -356,6 +358,7 @@ def render_model_config(source: str) -> None:  # pragma: no cover - Streamlit UI
         ("threshold", decision.get("threshold", "—")),
         ("logistic threshold", decision.get("logistic_threshold", "—")),
         ("stabilize", model_input.get("stabilize", "—")),
+        ("align", model_input.get("align", False)),
         ("context factor", model_input.get("context_factor", "—")),
         ("max frames", classifier.get("max_frames", "—")),
         (

@@ -3,6 +3,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.truncate
@@ -21,6 +22,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.build_tubes
@@ -51,6 +53,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.build_model_input
@@ -60,18 +63,44 @@ stages:
         --context-factor ${model_input.context_factor}
         --patch-size ${model_input.patch_size}
         --stabilize ${model_input.stabilize}
+        --align ${model_input.align}
       deps:
         - src/temporal_model/train/build_model_input.py
         - src/temporal_model/train/crop_patches.py
         - ../core/src/temporal_model/core/crop.py
         - ../core/src/temporal_model/core/sequences.py
         - ../core/src/temporal_model/core/stabilize.py
+        - ../core/src/temporal_model/core/align.py
         - data/03_primary/tubes/${item}
         - data/01_raw/datasets/${item}
       params:
         - model_input
       outs:
         - data/05_model_input/${item}
+
+  build_yolo_features:
+    foreach:
+      - train
+      - val
+      - train_fp_extra
+    do:
+      cmd: >-
+        uv run python -m temporal_model.train.build_yolo_features
+        --tubes-dir data/03_primary/tubes/${item}
+        --raw-dir data/01_raw/datasets/${item}
+        --yolo-weights data/06_models/detectors/yolo11s_tenacious-tiger_v8.3.0/yolo_weights.pt
+        --image-size ${package.infer.image_size}
+        --output-dir data/04_feature/yolo/${item}
+      deps:
+        - src/temporal_model/train/build_yolo_features.py
+        - ../core/src/temporal_model/core/yolo_features.py
+        - data/06_models/detectors/yolo11s_tenacious-tiger_v8.3.0/yolo_weights.pt
+        - data/03_primary/tubes/${item}
+        - data/01_raw/datasets/${item}
+      params:
+        - package.infer.image_size
+      outs:
+        - data/04_feature/yolo/${item}
 
   train:
     cmd: >-
@@ -81,16 +110,27 @@ stages:
       --output-dir data/06_models/vit_dinov2_finetune
       --params-path params.yaml
       --params-key train_vit_dinov2_finetune
+      --train-yolo-dir data/04_feature/yolo/train
+      --val-yolo-dir data/04_feature/yolo/val
+      --train-fp-extra-dir data/05_model_input/train_fp_extra
+      --train-fp-extra-yolo-dir data/04_feature/yolo/train_fp_extra
+      --fp-groups data/01_raw/datasets_full/train_fp_extra/groups.json
     deps:
       - src/temporal_model/train/train.py
       - src/temporal_model/train/augment.py
       - src/temporal_model/train/dataset.py
+      - src/temporal_model/train/fp_sampler.py
       - src/temporal_model/train/lit_temporal.py
       - src/temporal_model/train/training_plots.py
       - src/temporal_model/train/batch_samples.py
       - ../core/src/temporal_model/core/temporal_classifier.py
       - data/05_model_input/train
       - data/05_model_input/val
+      - data/04_feature/yolo/train
+      - data/04_feature/yolo/val
+      - data/05_model_input/train_fp_extra
+      - data/04_feature/yolo/train_fp_extra
+      - data/01_raw/datasets_full/train_fp_extra/groups.json
     params:
       - train_vit_dinov2_finetune
       - augment
@@ -105,6 +145,7 @@ stages:
       uv run python -m temporal_model.train.package
       --variant vit_dinov2_finetune
       --output data/06_models/vit_dinov2_finetune/model.zip
+      --val-yolo-features-dir data/04_feature/yolo/val
     deps:
       - src/temporal_model/train/package.py
       - src/temporal_model/train/calibration.py
@@ -116,13 +157,16 @@ stages:
       - ../core/src/temporal_model/core/model.py
       - ../core/src/temporal_model/core/inference.py
       - ../core/src/temporal_model/core/stabilize.py
+      - ../core/src/temporal_model/core/align.py
       - ../core/src/temporal_model/core/logistic_calibrator.py
+      - ../core/src/temporal_model/core/yolo_features.py
       - ../core/src/temporal_model/core/tubes.py
       - ../core/src/temporal_model/core/sequences.py
       - ../core/src/temporal_model/core/detector.yaml
       - data/06_models/vit_dinov2_finetune/best_checkpoint.pt
       - data/06_models/detectors/yolo11s_tenacious-tiger_v8.3.0/yolo_weights.pt
       - data/05_model_input/val
+      - data/04_feature/yolo/val
       - data/01_raw/datasets/train
       - data/01_raw/datasets/val
     params:
