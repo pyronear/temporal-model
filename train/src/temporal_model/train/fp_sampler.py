@@ -38,6 +38,8 @@ class RotatingFpSampler(Sampler[int]):
         self.members = [rng.permutation(by_group[g]) for g in sorted(by_group)]
         if n_fp > len(self.members):
             raise ValueError(f"n_fp={n_fp} exceeds the {len(self.members)} groups")
+        if n_fp < 1:
+            raise ValueError("n_fp must be at least 1")
         self.n_fp = n_fp
         self.seed = seed
         self.epoch = 0
@@ -49,19 +51,31 @@ class RotatingFpSampler(Sampler[int]):
     def __len__(self) -> int:
         return len(self.smoke) + self.n_fp
 
-    def _fp(self, position: int, orders: dict[int, np.ndarray]) -> int:
-        """The false positive at ``position`` of the endless walk over groups."""
-        lap, slot = divmod(position, len(self.members))
-        if lap not in orders:
-            orders[lap] = np.random.default_rng([self.seed, 0, lap]).permutation(
-                len(self.members)
-            )
-        tubes = self.members[orders[lap][slot]]
-        return int(tubes[lap % len(tubes)])
+    def _laps(self, n: int) -> list[list[int]]:
+        """Group order of the first ``n`` laps over the groups.
+
+        An epoch can end a lap and start the next one: the groups it drew at
+        the end of the lap go last in the next, so none comes twice in it.
+        """
+        size = len(self.members)
+        laps: list[list[int]] = []
+        for lap in range(n):
+            rng = np.random.default_rng([self.seed, 0, lap])
+            order = rng.permutation(size).tolist()
+            tail = lap * size % self.n_fp
+            if tail:
+                drawn = set(laps[-1][-tail:])
+                order.sort(key=drawn.__contains__)  # stable: False first
+            laps.append(order)
+        return laps
 
     def __iter__(self) -> Iterator[int]:
-        orders: dict[int, np.ndarray] = {}
         start = self.epoch * self.n_fp
-        fps = [self._fp(p, orders) for p in range(start, start + self.n_fp)]
+        laps = self._laps((start + self.n_fp - 1) // len(self.members) + 1)
+        fps = []
+        for position in range(start, start + self.n_fp):
+            lap, slot = divmod(position, len(self.members))
+            tubes = self.members[laps[lap][slot]]
+            fps.append(int(tubes[lap % len(tubes)]))
         rng = np.random.default_rng([self.seed, 1, self.epoch])
         return iter(rng.permutation(self.smoke + fps).tolist())

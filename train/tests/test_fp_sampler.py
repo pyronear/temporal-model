@@ -24,6 +24,14 @@ def test_each_epoch_has_all_smoke_and_n_fp():
         assert sorted(i for i in epoch if i < 4) == [0, 1, 2, 3]
 
 
+@pytest.mark.parametrize("n_fp", [2, 3, 4])
+def test_no_artefact_twice_in_an_epoch_across_laps(n_fp: int):
+    for seed in range(20):
+        sampler = RotatingFpSampler(LABELS, GROUPS, n_fp=n_fp, seed=seed)
+        for epoch in _epochs(sampler, 15):
+            assert len({GROUPS[i] for i in epoch if i >= 4}) == n_fp
+
+
 def test_all_groups_drawn_before_one_returns_and_members_rotate():
     sampler = RotatingFpSampler(LABELS, GROUPS, n_fp=5, seed=42)
     laps = _epochs(sampler, 3)
