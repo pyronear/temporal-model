@@ -1,0 +1,14 @@
+md5: d01ee50b0cf8eb4f3ce37d470a025386
+frozen: true
+deps:
+- path: data/processed/sequential_train_fp_extra
+  repo:
+    url: https://github.com/pyronear/pyro-dataset
+    rev: a470204cd17798b1cd8798e29fd4c0fc55eb2acf
+    rev_lock: a470204cd17798b1cd8798e29fd4c0fc55eb2acf
+outs:
+- hash: md5
+  path: train_fp_extra
+  md5: 82a20515d81eca8bcafff7a1a5ba0968.dir
+  size: 4363876147
+  nfiles: 72447

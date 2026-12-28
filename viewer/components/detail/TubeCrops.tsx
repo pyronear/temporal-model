@@ -68,12 +68,14 @@ export function TubeCrops({
   tubes,
   framePath,
   activeBoxByTube,
+  cropWindowByTube,
   triggerByTube,
   colorByTube,
 }: {
   tubes: KeptTube[];
   framePath: string;
   activeBoxByTube: Map<number, [number, number, number, number]>;
+  cropWindowByTube: Map<number, [number, number, number, number] | null>;
   triggerByTube: Map<number, TriggerState>;
   colorByTube: Map<number, string>;
 }) {
@@ -110,7 +112,7 @@ export function TubeCrops({
             </div>
             <TubeCrop
               framePath={framePath}
-              window={t.stabilized_window}
+              window={cropWindowByTube.get(t.tube_id) ?? t.stabilized_window}
               fallbackBbox={activeBoxByTube.get(t.tube_id) ?? null}
             />
           </div>
