@@ -3,6 +3,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.truncate
@@ -21,6 +22,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.build_tubes
@@ -51,6 +53,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.build_model_input
@@ -79,6 +82,7 @@ stages:
     foreach:
       - train
       - val
+      - train_fp_extra
     do:
       cmd: >-
         uv run python -m temporal_model.train.build_yolo_features
@@ -108,10 +112,14 @@ stages:
       --params-key train_vit_dinov2_finetune
       --train-yolo-dir data/04_feature/yolo/train
       --val-yolo-dir data/04_feature/yolo/val
+      --train-fp-extra-dir data/05_model_input/train_fp_extra
+      --train-fp-extra-yolo-dir data/04_feature/yolo/train_fp_extra
+      --fp-groups data/01_raw/datasets_full/train_fp_extra/groups.json
     deps:
       - src/temporal_model/train/train.py
       - src/temporal_model/train/augment.py
       - src/temporal_model/train/dataset.py
+      - src/temporal_model/train/fp_sampler.py
       - src/temporal_model/train/lit_temporal.py
       - src/temporal_model/train/training_plots.py
       - src/temporal_model/train/batch_samples.py
@@ -120,6 +128,9 @@ stages:
       - data/05_model_input/val
       - data/04_feature/yolo/train
       - data/04_feature/yolo/val
+      - data/05_model_input/train_fp_extra
+      - data/04_feature/yolo/train_fp_extra
+      - data/01_raw/datasets_full/train_fp_extra/groups.json
     params:
       - train_vit_dinov2_finetune
       - augment

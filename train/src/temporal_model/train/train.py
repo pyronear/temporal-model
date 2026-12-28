@@ -5,6 +5,7 @@ Reads a single named section from ``params.yaml``
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -13,11 +14,12 @@ import torch
 import yaml
 from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint
 from lightning.pytorch.loggers import CSVLogger, TensorBoardLogger
-from torch.utils.data import DataLoader
+from torch.utils.data import ConcatDataset, DataLoader
 
 from temporal_model.train.augment import build_tube_augment
 from temporal_model.train.batch_samples import SampleTrainBatchesCallback
 from temporal_model.train.dataset import TubePatchDataset
+from temporal_model.train.fp_sampler import RotatingFpSampler
 from temporal_model.train.lit_temporal import LitTemporalClassifier
 from temporal_model.train.training_plots import (
     find_latest_metrics_csv,
@@ -39,6 +41,20 @@ def main() -> None:
         help="build_yolo_features output (train); needed by YOLO-feature variants",
     )
     parser.add_argument("--val-yolo-dir", type=Path, default=None)
+    parser.add_argument(
+        "--train-fp-extra-dir",
+        type=Path,
+        default=None,
+        help="build_model_input output of the extra train false positives; when set, "
+        "each epoch draws new false positives instead of repeating the same ones",
+    )
+    parser.add_argument(
+        "--fp-groups",
+        type=Path,
+        default=None,
+        help="groups.json shipped with the extra false positives",
+    )
+    parser.add_argument("--train-fp-extra-yolo-dir", type=Path, default=None)
     parser.add_argument(
         "--sample-batches",
         type=int,
@@ -69,13 +85,40 @@ def main() -> None:
     uses_yolo = bool(cfg.get("yolo_roi_dim") or cfg.get("yolo_ctx_dim"))
     if uses_yolo and (args.train_yolo_dir is None or args.val_yolo_dir is None):
         parser.error("YOLO-feature variant needs --train-yolo-dir and --val-yolo-dir")
-    train_ds = TubePatchDataset(
-        args.train_dir,
-        max_frames=cfg["max_frames"],
-        transform=train_transform,
-        yolo_features_dir=args.train_yolo_dir if uses_yolo else None,
-        yolo_levels=cfg.get("yolo_levels"),
-    )
+    if args.train_fp_extra_dir is not None:
+        if args.fp_groups is None:
+            parser.error("--train-fp-extra-dir needs --fp-groups")
+        if uses_yolo and args.train_fp_extra_yolo_dir is None:
+            parser.error("YOLO-feature variant needs --train-fp-extra-yolo-dir")
+
+    def train_dataset(split_dir: Path, yolo_dir: Path | None) -> TubePatchDataset:
+        return TubePatchDataset(
+            split_dir,
+            max_frames=cfg["max_frames"],
+            transform=train_transform,
+            yolo_features_dir=yolo_dir if uses_yolo else None,
+            yolo_levels=cfg.get("yolo_levels"),
+        )
+
+    train_ds = train_dataset(args.train_dir, args.train_yolo_dir)
+    sampler = None
+    if args.train_fp_extra_dir is not None:
+        extra_ds = train_dataset(args.train_fp_extra_dir, args.train_fp_extra_yolo_dir)
+        fp_groups = json.loads(args.fp_groups.read_text())
+        tubes = train_ds.index + extra_ds.index
+        sampler = RotatingFpSampler(
+            labels=[t["label_int"] for t in tubes],
+            groups=[fp_groups.get(t["sequence_id"]) for t in tubes],
+            n_fp=sum(t["label_int"] == 0 for t in train_ds.index),
+            seed=cfg["seed"],
+        )
+        train_ds = ConcatDataset([train_ds, extra_ds])
+        print(
+            f"Rotating false positives: {sampler.n_fp} per epoch out of "
+            f"{len(tubes) - len(sampler.smoke)} tubes, {len(sampler.members)} groups",
+            file=sys.stderr,
+            flush=True,
+        )
     val_ds = TubePatchDataset(
         args.val_dir,
         max_frames=cfg["max_frames"],
@@ -87,7 +130,8 @@ def main() -> None:
     train_loader = DataLoader(
         train_ds,
         batch_size=cfg["batch_size"],
-        shuffle=True,
+        shuffle=sampler is None,
+        sampler=sampler,
         num_workers=cfg["num_workers"],
         persistent_workers=cfg["num_workers"] > 0,
     )
