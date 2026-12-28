@@ -1,30 +1,30 @@
 {
   "model_name": "vit_dinov2_finetune-test",
-  "num_sequences": 1070,
-  "tp": 199,
-  "fp": 7,
-  "fn": 13,
-  "tn": 851,
-  "precision": 0.966,
-  "recall": 0.9387,
-  "f1": 0.9522,
-  "fpr": 0.0082,
-  "mean_ttd_frames": 3.0,
-  "median_ttd_frames": 2,
-  "pr_auc": 0.9668,
-  "roc_auc": 0.9867,
+  "num_sequences": 1100,
+  "tp": 220,
+  "fp": 10,
+  "fn": 11,
+  "tn": 859,
+  "precision": 0.9565,
+  "recall": 0.9524,
+  "f1": 0.9544,
+  "fpr": 0.0115,
+  "mean_ttd_frames": 2.3,
+  "median_ttd_frames": 1.0,
+  "pr_auc": 0.9791,
+  "roc_auc": 0.9901,
   "recall_ci95": [
-    0.8979,
-    0.9638
+    0.9168,
+    0.9732
   ],
   "fpr_ci95": [
-    0.004,
-    0.0167
+    0.0063,
+    0.0211
   ],
-  "fpr_at_recall_95": 0.0548,
+  "fpr_at_recall_95": 0.0288,
   "detected_within_frames": {
-    "2": 0.4434,
-    "3": 0.6557,
-    "5": 0.7594
+    "2": 0.5368,
+    "3": 0.7143,
+    "5": 0.8571
   }
 }
